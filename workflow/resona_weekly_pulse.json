@@ -4,12 +4,22 @@
     {
       "parameters": {
         "formTitle": "Resona Weekly Pulse",
-        "formDescription": "Upload a reviews CSV or paste a Play Store link (last 12 weeks are pulled automatically), then add two official fee or pricing pages.",
+        "formDescription": "",
         "formFields": {
           "values": [
             {
+              "fieldType": "html",
+              "elementName": "intro",
+              "html": "<div style=\"background:#0f172a;border-radius:10px;padding:16px 18px;margin:2px 0 6px;\"><div style=\"font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#93c5fd;\">Voice of Customer &middot; Weekly Pulse</div><div style=\"font-size:13px;color:#cbd5e1;margin-top:4px;line-height:1.5;\">Turn recent app reviews into a product pulse and a customer-ready fee explanation. Nothing is saved or drafted until you approve.</div></div>"
+            },
+            {
+              "fieldType": "html",
+              "elementName": "section1",
+              "html": "<div style=\"border-left:4px solid #2563eb;background:#eff6ff;border-radius:8px;padding:10px 14px;margin:18px 0 4px;\"><div style=\"font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2563eb;\">1 &middot; Product and reviews</div><div style=\"font-size:12px;color:#64748b;margin-top:2px;\">Upload a CSV, or paste a Play Store link instead.</div></div>"
+            },
+            {
               "fieldLabel": "Product name",
-              "placeholder": "Name",
+              "placeholder": "Resona",
               "requiredField": true
             },
             {
@@ -23,24 +33,42 @@
               "placeholder": "https://play.google.com/store/apps/details?id=..."
             },
             {
+              "fieldType": "html",
+              "elementName": "section2",
+              "html": "<div style=\"border-left:4px solid #7c3aed;background:#f5f3ff;border-radius:8px;padding:10px 14px;margin:18px 0 4px;\"><div style=\"font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7c3aed;\">2 &middot; Official sources</div><div style=\"font-size:12px;color:#64748b;margin-top:2px;\">Two official fee or pricing pages. They are printed under the fee explanation.</div></div>"
+            },
+            {
               "fieldLabel": "Official source URL 1",
+              "placeholder": "https://...",
               "requiredField": true
             },
             {
               "fieldLabel": "Official source URL 2",
+              "placeholder": "https://...",
               "requiredField": true
             },
             {
+              "fieldType": "html",
+              "elementName": "section3",
+              "html": "<div style=\"border-left:4px solid #d97706;background:#fffbeb;border-radius:8px;padding:10px 14px;margin:18px 0 4px;\"><div style=\"font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#d97706;\">3 &middot; Approval and log</div><div style=\"font-size:12px;color:#64748b;margin-top:2px;\">Where the pulse is logged and who approves it.</div></div>"
+            },
+            {
               "fieldLabel": "Google Doc URL",
+              "placeholder": "https://docs.google.com/document/d/...",
               "requiredField": true
             },
             {
               "fieldLabel": "Approver email",
+              "placeholder": "you@example.com",
               "requiredField": true
             }
           ]
         },
-        "options": {}
+        "options": {
+          "customCss": "/* Resona form styling for n8n's Form Trigger (Options > Custom Form Styling) */\n:root {\n  --font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;\n  --color-background: #eef2f7;\n  --color-card-bg: #ffffff;\n  --color-card-border: #e2e8f0;\n  --color-card-shadow: rgba(15, 23, 42, 0.12);\n  --color-header: #0f172a;\n  --color-label: #1e293b;\n  --color-input-border: #cbd5e1;\n  --color-input-text: #0f172a;\n  --color-focus-border: #2563eb;\n  --color-submit-btn-bg: #0f172a;\n  --color-submit-btn-text: #ffffff;\n  --color-link: #1d4ed8;\n  --border-radius-card: 16px;\n  --border-radius-input: 8px;\n  --font-size-header: 26px;\n  --font-size-label: 13px;\n  --font-size-input: 14px;\n}\nbody { background: linear-gradient(180deg, #dbe4ff 0, #eef2f7 280px) !important; }\nform, .card, .form-container { border-top: 6px solid #0f172a; }\nlabel { font-weight: 600 !important; letter-spacing: .01em; }\ninput[type=\"text\"], input[type=\"email\"], input[type=\"url\"], input[type=\"file\"], textarea, select {\n  background: #f8fafc; transition: border-color .15s, box-shadow .15s, background .15s;\n}\ninput:focus, textarea:focus, select:focus { background: #ffffff; box-shadow: 0 0 0 3px rgba(37, 99, 235, .18) !important; }\nbutton[type=\"submit\"], button.btn, .btn-primary {\n  font-weight: 700; letter-spacing: .02em; border-radius: 10px !important;\n  transition: transform .12s ease, box-shadow .12s ease;\n}\nbutton[type=\"submit\"]:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, .25); }\n",
+          "buttonLabel": "Run weekly pulse",
+          "appendAttribution": false
+        }
       },
       "id": "250be29d-a7b5-4986-aa54-7b3fe384e604",
       "name": "Resona Input Form",
@@ -49,8 +77,7 @@
       "position": [
         0,
         128
-      ],
-      "webhookId": "1a9efc5b-f911-4b85-b855-fb0f34ad1298"
+      ]
     },
     {
       "parameters": {
@@ -86,7 +113,7 @@
         "messages": {
           "messageValues": [
             {
-              "message": "/no_think\nRole: senior product analyst for a consumer app.\nRead the numbered app-store reviews supplied and rely on nothing else.\n1. Group them into no more than five themes and name the three largest as top_themes.\n2. Choose three genuine user quotes. Copy each one exactly, character for character, from a single review (25 words at most) and give that review's number.\n3. Find the single fee, charge or pricing element that users most often misread or are surprised by (for example a platform fee, a conversion spread, a renewal charge or a convenience fee).\nReply with JSON only, no commentary, in exactly this shape: {\"top_themes\":[\"\",\"\",\"\"],\"themes\":[{\"name\":\"\",\"count\":0}],\"quotes\":[{\"review_id\":0,\"quote\":\"\"}],\"fee_issue\":{\"fee_name\":\"\",\"confusion_summary\":\"one or two sentences\",\"mention_count\":0}}"
+              "message": "/no_think\nRole: senior product analyst for a consumer app.\nRead the numbered app-store reviews supplied and rely on nothing else.\n1. Group them into no more than five themes and name the three largest as top_themes.\n2. Find the single fee, charge or pricing element that users most often misread or are surprised by (for example a platform fee, a conversion spread, a renewal charge, a brokerage charge or an exit load).\n3. Choose three genuine user quotes. At least two must be complaints or questions about that same fee; never pick pure praise. Copy each one exactly, character for character, from a single review (25 words at most) and give that review's number.\nReply with JSON only, no commentary, in exactly this shape: {\"top_themes\":[\"\",\"\",\"\"],\"themes\":[{\"name\":\"\",\"count\":0}],\"quotes\":[{\"review_id\":0,\"quote\":\"\"}],\"fee_issue\":{\"fee_name\":\"\",\"confusion_summary\":\"one or two sentences\",\"mention_count\":0}}"
             }
           ]
         }
@@ -160,11 +187,11 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Fee: {{ $('Validate Analysis').first().json.analysis.fee_issue.fee_name }}\nWhat users are confused about: {{ $('Validate Analysis').first().json.analysis.fee_issue.confusion_summary }}",
+        "text": "=Fee: {{ $('Validate Analysis').first().json.analysis.fee_issue.fee_name }}\nWhat users are confused about: {{ $('Validate Analysis').first().json.analysis.fee_issue.confusion_summary }}\n\nOFFICIAL PAGE EXCERPTS (the only allowed source of facts):\n{{ $json.officialFacts }}",
         "messages": {
           "messageValues": [
             {
-              "message": "/no_think\nYou prepare a reusable customer-support explanation of one fee or charge, in a neutral, facts-only voice. Write no more than six bullets, each beginning with \"- \". Use what users were confused about plus general, non-numerical definitions. Never state a specific rate, percentage, amount, deadline or condition; where a figure would normally appear, write \"See the official page for the current figure.\" Leave out links and dates, which are added later. Output the bullets only."
+              "message": "/no_think\nYou prepare a reusable customer-support explanation of one fee or charge, in a neutral, facts-only voice.\nWrite no more than six bullets, each beginning with \"- \".\nRules:\n- State only facts that appear in the OFFICIAL PAGE EXCERPTS. Rates, amounts, percentages, times and conditions may be given only exactly as the excerpts give them.\n- Say when a charge applies and when it does not, if the excerpts say so. Never widen or guess a condition.\n- Do not describe what users feel or experience, and do not use words like often, may, typically or usually about the charge itself.\n- If the excerpts do not give a figure or condition you would need, write \"See the official page for the current figure.\" as one bullet instead of guessing.\n- Leave out links and dates, which are added later. Output the bullets only."
             }
           ]
         }
@@ -174,7 +201,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.5,
       "position": [
-        2688,
+        3388,
         128
       ],
       "retryOnFail": true,
@@ -194,20 +221,20 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
       "typeVersion": 1,
       "position": [
-        2784,
+        3484,
         336
       ]
     },
     {
       "parameters": {
-        "jsCode": "const clean = t => String(t || '').replace(/<think>[\\s\\S]*?<\\/think>/g, '').trim();\n\nconst f = $('Validate Analysis').first().json;\nconst prep = $('Prep Feedback Data').first().json;\nconst form = $('Resona Input Form').first().json;\nconst a = f.analysis;\nconst pulse = clean($('Write Product Pulse').first().json.text);\nconst raw = clean($('Write Fee Clarifier').first().json.text);\nlet bullets = raw.split('\\n').map(l => l.trim()).filter(l => /^([-*\u2022]|\\d+[.)])\\s+/.test(l)).map(l => l.replace(/^([-*\u2022]|\\d+[.)])\\s+/, ''));\nconst warnings = [...f.warnings];\nif (bullets.length > 6) { warnings.push('More than 6 bullets; trimmed to 6.'); bullets = bullets.slice(0, 6); }\nif (!bullets.length) warnings.push('No bullets parsed from the Fee Explainer output.');\nconst words = pulse.replace(/[*#]/g, '').trim().split(/\\s+/).length;\nif (words > 250) warnings.push('Pulse is ' + words + ' words (limit 250). Edit before use.');\nconst links = [form['Official source URL 1'], form['Official source URL 2']].filter(Boolean);\nconst date = new Date().toISOString().slice(0, 10);\nconst entry = { date, top_themes: a.top_themes, weekly_pulse: pulse,\n  identified_fee_issue: a.fee_issue.fee_name + ' - ' + a.fee_issue.confusion_summary,\n  explanation_bullets: bullets, source_links: links };\nconst explainer = bullets.map(x => '- ' + x).join('\\n') + '\\n\\nSources:\\n' + links.map(l => '- ' + l).join('\\n') + '\\n\\nLast checked: ' + date;\nconst emailSubject = 'Weekly Product Pulse + Customer Clarification - ' + date;\nconst emailBody = 'WEEKLY PRODUCT PULSE\\n\\n' + pulse + '\\n\\n---\\nSUPPORT SNIPPET: ' + a.fee_issue.fee_name + '\\n\\n' + explainer;\nconst docText = '\\n\\n===== ' + date + ' =====\\n' + JSON.stringify(entry, null, 2) + '\\n';\nconst approvalMessage = 'Please check the bullets against the two official links before approving.\\n'\n  + (warnings.length ? '\\nWARNINGS:\\n- ' + warnings.join('\\n- ') + '\\n' : '') + '\\nSubject: ' + emailSubject + '\\n\\n' + emailBody\n  + '\\n\\nOn approval: the entry is appended to the Google Doc and an email DRAFT is created. Nothing is sent.';\n// ---------- HTML email: colour-coded cards, inline styles only ----------\nconst escH = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst inl = t => escH(t).replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>');\nconst STY = {\n  themes:      { c: '#2563eb', bg: '#eff6ff' },\n  quotes:      { c: '#7c3aed', bg: '#f5f3ff' },\n  observation: { c: '#d97706', bg: '#fffbeb' },\n  actions:     { c: '#059669', bg: '#ecfdf5' },\n  other:       { c: '#475569', bg: '#f8fafc' },\n};\nconst kindOf = h => /theme/i.test(h) ? 'themes' : /say|quote|voice/i.test(h) ? 'quotes'\n  : /observ|insight|trend/i.test(h) ? 'observation' : /action|next/i.test(h) ? 'actions' : 'other';\nconst strip = l => l.replace(/^([-*\u2022]|\\d+[.)])\\s+/, '');\nconst secs = []; let cur = { h: '', lines: [] };\nfor (const raw of pulse.split('\\n')) {\n  const l = raw.trim();\n  const m = l.match(/^\\*\\*(.+?)\\*\\*:?$/) || l.match(/^#{1,4}\\s+(.+)$/);\n  if (m) { if (cur.h || cur.lines.length) secs.push(cur); cur = { h: m[1].replace(/\\*+/g, '').trim(), lines: [] }; }\n  else if (l) cur.lines.push(l);\n}\nif (cur.h || cur.lines.length) secs.push(cur);\n\nconst card = (c, bg, title, inner) => `<tr><td style=\"padding:0 0 14px 0;\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:${bg};border-left:4px solid ${c};border-radius:6px;\"><tr><td style=\"padding:14px 18px;\"><div style=\"font-size:11px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;color:${c};margin-bottom:8px;\">${escH(title)}</div>${inner}</td></tr></table></td></tr>`;\nconst body = (kind, lines) => {\n  if (kind === 'themes') return lines.map(l => `<div style=\"margin:6px 0;color:#1e293b;\"><span style=\"display:inline-block;width:8px;height:8px;border-radius:4px;background:#2563eb;margin-right:10px;\"></span>${inl(strip(l))}</div>`).join('');\n  if (kind === 'quotes') return lines.map(l => `<div style=\"margin:8px 0;padding-left:12px;border-left:2px solid #c4b5fd;color:#334155;font-style:italic;\">&ldquo;${inl(strip(l).replace(/^[\"\u201c]|[\"\u201d]$/g, ''))}&rdquo;</div>`).join('');\n  if (kind === 'actions') return '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">' + lines.map((l, i) => `<tr><td valign=\"top\" style=\"width:32px;padding:5px 0;\"><div style=\"width:22px;height:22px;line-height:22px;border-radius:11px;background:#059669;color:#ffffff;text-align:center;font-size:12px;font-weight:bold;\">${i + 1}</div></td><td style=\"padding:5px 0;color:#1e293b;\">${inl(strip(l))}</td></tr>`).join('') + '</table>';\n  return lines.map(l => `<p style=\"margin:6px 0;color:#1e293b;\">${inl(strip(l))}</p>`).join('');\n};\nconst pulseCards = secs.map(s => { const k = kindOf(s.h); return card(STY[k].c, STY[k].bg, s.h || 'Weekly pulse', body(k, s.lines)); }).join('');\n\nconst feeInner = '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">'\n  + bullets.map(b => `<tr><td valign=\"top\" style=\"width:22px;padding:4px 0;color:#e11d48;font-weight:bold;\">&#10003;</td><td style=\"padding:4px 0;color:#1e293b;\">${escH(b)}</td></tr>`).join('') + '</table>'\n  + '<div style=\"margin-top:12px;font-size:12px;font-weight:bold;color:#64748b;text-transform:uppercase;letter-spacing:.06em;\">Official sources</div>'\n  + links.map(u => `<div style=\"margin:4px 0;\"><a href=\"${escH(u)}\" style=\"color:#1d4ed8;word-break:break-all;\">${escH(u)}</a></div>`).join('')\n  + `<div style=\"margin-top:10px;font-size:12px;color:#64748b;\">Last checked: ${escH(date)}</div>`;\nconst feeCard = card('#e11d48', '#fff1f2', 'Support snippet \u00b7 ' + a.fee_issue.fee_name, feeInner);\n\nconst emailHtml = `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f1f5f9;\"><tr><td align=\"center\" style=\"padding:24px 12px;\">\n<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;\">\n<tr><td style=\"background:#0f172a;border-radius:10px 10px 0 0;padding:22px 26px;\">\n<div style=\"font-size:11px;font-weight:bold;letter-spacing:.1em;text-transform:uppercase;color:#93c5fd;\">Voice of Customer &middot; Weekly Pulse</div>\n<div style=\"font-size:22px;font-weight:bold;color:#ffffff;margin-top:4px;\">${escH(f.product || 'Product')}</div>\n<div style=\"font-size:12px;color:#94a3b8;margin-top:4px;\">${escH(date)} &nbsp;&middot;&nbsp; Fee in focus: <span style=\"color:#fda4af;font-weight:bold;\">${escH(a.fee_issue.fee_name)}</span></div>\n<div style=\"font-size:12px;color:#94a3b8;margin-top:6px;\">${prep.reviewCount} reviews analysed &nbsp;&middot;&nbsp; avg rating ${prep.avgRating ?? 'n/a'} &nbsp;&middot;&nbsp; ${escH(prep.windowNote)}</div>\n</td></tr>\n<tr><td style=\"background:#ffffff;border-radius:0 0 10px 10px;padding:22px 26px 10px 26px;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n${pulseCards}\n${feeCard}\n</table>\n<div style=\"text-align:center;font-size:11px;color:#94a3b8;padding:6px 0 14px;\">Draft created by the weekly pulse workflow &middot; review before sending</div>\n</td></tr></table></td></tr></table>`;\nconst approvalHtml = (warnings.length ? '<div style=\"background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:12px 16px;margin:0 0 14px;font-family:Arial,sans-serif;font-size:13px;color:#78350f;\"><strong>Check before approving:</strong><br>' + warnings.map(escH).join('<br>') + '<br>Compare the support bullets with your two official links.</div>' : '<div style=\"font-family:Arial,sans-serif;font-size:13px;color:#475569;margin:0 0 14px;\">Compare the support bullets with your two official links before approving.</div>') + emailHtml;\nreturn [{ json: { entry, emailSubject, emailBody, emailHtml, approvalHtml, docText, approvalMessage, warnings, approver: form['Approver email'] } }];\n"
+        "jsCode": "const clean = t => String(t || '').replace(/<think>[\\s\\S]*?<\\/think>/g, '').trim();\n\nconst f = $('Validate Analysis').first().json;\nconst prep = $('Prep Feedback Data').first().json;\nconst form = $('Resona Input Form').first().json;\nconst a = f.analysis;\nconst pulse = clean($('Write Product Pulse').first().json.text);\nconst raw = clean($('Write Fee Clarifier').first().json.text);\nlet bullets = raw.split('\\n').map(l => l.trim()).filter(l => /^([-*•]|\\d+[.)])\\s+/.test(l)).map(l => l.replace(/^([-*•]|\\d+[.)])\\s+/, ''));\nconst cf = $('Collect Official Facts').first().json;\nconst warnings = [...f.warnings, ...(cf.factWarnings || [])];\nif (bullets.length > 6) { warnings.push('More than 6 bullets; trimmed to 6.'); bullets = bullets.slice(0, 6); }\nif (!bullets.length) warnings.push('No bullets parsed from the Fee Explainer output.');\n{ const sq = s => String(s).replace(/\\s+/g, '').toLowerCase(); const facts = sq(cf.officialFacts || '');\n  bullets.forEach(b => (b.match(/₹\\s?\\d[\\d,.]*|\\d+(\\.\\d+)?\\s?%/g) || []).forEach(t => {\n    if (!facts.includes(sq(t))) warnings.push('Figure \"' + t + '\" in a fee bullet was not found in the official page text - verify before approving.'); })); }\nconst words = pulse.replace(/[*#]/g, '').trim().split(/\\s+/).length;\nif (words > 250) warnings.push('Pulse is ' + words + ' words (limit 250). Edit before use.');\nconst links = [form['Official source URL 1'], form['Official source URL 2']].filter(Boolean);\nconst date = new Date().toISOString().slice(0, 10);\nconst entry = { date, top_themes: a.top_themes, weekly_pulse: pulse,\n  identified_fee_issue: a.fee_issue.fee_name + ' - ' + a.fee_issue.confusion_summary,\n  explanation_bullets: bullets, source_links: links };\nconst explainer = bullets.map(x => '- ' + x).join('\\n') + '\\n\\nSources:\\n' + links.map(l => '- ' + l).join('\\n') + '\\n\\nLast checked: ' + date;\nconst emailSubject = 'Weekly Product Pulse + Customer Clarification - ' + date;\nconst emailBody = 'WEEKLY PRODUCT PULSE\\n\\n' + pulse + '\\n\\n---\\nSUPPORT SNIPPET: ' + a.fee_issue.fee_name + '\\n\\n' + explainer;\nconst docText = '\\n\\n===== ' + date + ' =====\\n' + JSON.stringify(entry, null, 2) + '\\n';\nconst approvalMessage = 'Please check the bullets against the two official links before approving.\\n'\n  + (warnings.length ? '\\nWARNINGS:\\n- ' + warnings.join('\\n- ') + '\\n' : '') + '\\nSubject: ' + emailSubject + '\\n\\n' + emailBody\n  + '\\n\\nOn approval: the entry is appended to the Google Doc and an email DRAFT is created. Nothing is sent.';\n// ---------- HTML email: colour-coded cards, inline styles only ----------\nconst escH = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst inl = t => escH(t).replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>');\nconst STY = {\n  themes:      { c: '#2563eb', bg: '#eff6ff' },\n  quotes:      { c: '#7c3aed', bg: '#f5f3ff' },\n  observation: { c: '#d97706', bg: '#fffbeb' },\n  actions:     { c: '#059669', bg: '#ecfdf5' },\n  other:       { c: '#475569', bg: '#f8fafc' },\n};\nconst kindOf = h => /theme/i.test(h) ? 'themes' : /say|quote|voice/i.test(h) ? 'quotes'\n  : /observ|insight|trend/i.test(h) ? 'observation' : /action|next/i.test(h) ? 'actions' : 'other';\nconst strip = l => l.replace(/^([-*•]|\\d+[.)])\\s+/, '');\nconst secs = []; let cur = { h: '', lines: [] };\nfor (const raw of pulse.split('\\n')) {\n  const l = raw.trim();\n  const m = l.match(/^\\*\\*(.+?)\\*\\*:?$/) || l.match(/^#{1,4}\\s+(.+)$/);\n  if (m) { if (cur.h || cur.lines.length) secs.push(cur); cur = { h: m[1].replace(/\\*+/g, '').trim(), lines: [] }; }\n  else if (l) cur.lines.push(l);\n}\nif (cur.h || cur.lines.length) secs.push(cur);\n\nconst card = (c, bg, title, inner) => `<tr><td style=\"padding:0 0 14px 0;\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:${bg};border-left:4px solid ${c};border-radius:6px;\"><tr><td style=\"padding:14px 18px;\"><div style=\"font-size:11px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;color:${c};margin-bottom:8px;\">${escH(title)}</div>${inner}</td></tr></table></td></tr>`;\nconst body = (kind, lines) => {\n  if (kind === 'themes') return lines.map(l => `<div style=\"margin:6px 0;color:#1e293b;\"><span style=\"display:inline-block;width:8px;height:8px;border-radius:4px;background:#2563eb;margin-right:10px;\"></span>${inl(strip(l))}</div>`).join('');\n  if (kind === 'quotes') return lines.map(l => `<div style=\"margin:8px 0;padding-left:12px;border-left:2px solid #c4b5fd;color:#334155;font-style:italic;\">&ldquo;${inl(strip(l).replace(/^[\"“]|[\"”]$/g, ''))}&rdquo;</div>`).join('');\n  if (kind === 'actions') return '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">' + lines.map((l, i) => `<tr><td valign=\"top\" style=\"width:32px;padding:5px 0;\"><div style=\"width:22px;height:22px;line-height:22px;border-radius:11px;background:#059669;color:#ffffff;text-align:center;font-size:12px;font-weight:bold;\">${i + 1}</div></td><td style=\"padding:5px 0;color:#1e293b;\">${inl(strip(l))}</td></tr>`).join('') + '</table>';\n  return lines.map(l => `<p style=\"margin:6px 0;color:#1e293b;\">${inl(strip(l))}</p>`).join('');\n};\nconst pulseCards = secs.map(s => { const k = kindOf(s.h); return card(STY[k].c, STY[k].bg, s.h || 'Weekly pulse', body(k, s.lines)); }).join('');\n\nconst feeInner = '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">'\n  + bullets.map(b => `<tr><td valign=\"top\" style=\"width:22px;padding:4px 0;color:#e11d48;font-weight:bold;\">&#10003;</td><td style=\"padding:4px 0;color:#1e293b;\">${escH(b)}</td></tr>`).join('') + '</table>'\n  + '<div style=\"margin-top:12px;font-size:12px;font-weight:bold;color:#64748b;text-transform:uppercase;letter-spacing:.06em;\">Official sources</div>'\n  + links.map(u => `<div style=\"margin:4px 0;\"><a href=\"${escH(u)}\" style=\"color:#1d4ed8;word-break:break-all;\">${escH(u)}</a></div>`).join('')\n  + `<div style=\"margin-top:10px;font-size:12px;color:#64748b;\">Last checked: ${escH(date)}</div>`;\nconst feeCard = card('#e11d48', '#fff1f2', 'Support snippet · ' + a.fee_issue.fee_name, feeInner);\n\nconst emailHtml = `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f1f5f9;\"><tr><td align=\"center\" style=\"padding:24px 12px;\">\n<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;\">\n<tr><td style=\"background:#0f172a;border-radius:10px 10px 0 0;padding:22px 26px;\">\n<div style=\"font-size:11px;font-weight:bold;letter-spacing:.1em;text-transform:uppercase;color:#93c5fd;\">Voice of Customer &middot; Weekly Pulse</div>\n<div style=\"font-size:22px;font-weight:bold;color:#ffffff;margin-top:4px;\">${escH(f.product || 'Product')}</div>\n<div style=\"font-size:12px;color:#94a3b8;margin-top:4px;\">${escH(date)} &nbsp;&middot;&nbsp; Fee in focus: <span style=\"color:#fda4af;font-weight:bold;\">${escH(a.fee_issue.fee_name)}</span></div>\n<div style=\"font-size:12px;color:#94a3b8;margin-top:6px;\">${prep.reviewCount} reviews analysed &nbsp;&middot;&nbsp; avg rating ${prep.avgRating ?? 'n/a'} &nbsp;&middot;&nbsp; ${escH(prep.windowNote)}</div>\n</td></tr>\n<tr><td style=\"background:#ffffff;border-radius:0 0 10px 10px;padding:22px 26px 10px 26px;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n${pulseCards}\n${feeCard}\n</table>\n<div style=\"text-align:center;font-size:11px;color:#94a3b8;padding:6px 0 14px;\">Draft created by the weekly pulse workflow &middot; review before sending</div>\n</td></tr></table></td></tr></table>`;\nconst approvalHtml = (warnings.length ? '<div style=\"background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:12px 16px;margin:0 0 14px;font-family:Arial,sans-serif;font-size:13px;color:#78350f;\"><strong>Check before approving:</strong><br>' + warnings.map(escH).join('<br>') + '<br>Compare the support bullets with your two official links.</div>' : '<div style=\"font-family:Arial,sans-serif;font-size:13px;color:#475569;margin:0 0 14px;\">Compare the support bullets with your two official links before approving.</div>') + emailHtml;\nreturn [{ json: { entry, emailSubject, emailBody, emailHtml, approvalHtml, docText, approvalMessage, warnings, approver: form['Approver email'] } }];\n"
       },
       "id": "f1b8b597-74e1-413b-9623-966b9e7ca566",
       "name": "Build Outputs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2944,
+        3644,
         128
       ]
     },
@@ -229,10 +256,9 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        3184,
+        3884,
         128
-      ],
-      "webhookId": "c37cf68b-ea9f-470c-af1c-4cc46d1324a7"
+      ]
     },
     {
       "parameters": {
@@ -264,7 +290,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3424,
+        4124,
         128
       ]
     },
@@ -286,7 +312,7 @@
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
       "position": [
-        3664,
+        4364,
         16
       ]
     },
@@ -303,10 +329,9 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        3904,
+        4604,
         16
-      ],
-      "webhookId": "9de86354-a18d-4fae-8e91-2a5809700ef6"
+      ]
     },
     {
       "parameters": {
@@ -327,7 +352,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3664,
+        4364,
         256
       ]
     },
@@ -435,6 +460,68 @@
       ],
       "id": "2b8fd9d8-7e20-4a31-9353-799036ab9883",
       "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const form = $('Resona Input Form').first().json;\nconst urls = [form['Official source URL 1'], form['Official source URL 2']]\n  .map(u => String(u || '').trim()).filter(Boolean);\nif (!urls.length) throw new Error('Add at least one official source URL in the form so the fee explainer can be grounded in it.');\nreturn urls.map(url => ({ json: { url } }));\n"
+      },
+      "id": "b2054bea-83db-42a4-8d3f-ab343800acb1",
+      "name": "Official Sources",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2528,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-IN,en;q=0.9"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 25000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "5a31363a-12f8-404f-9ab9-0deb61d71850",
+      "name": "Fetch Official Pages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2752,
+        128
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fee = $('Validate Analysis').first().json.analysis.fee_issue;\nconst srcs = $('Official Sources').all().map(i => i.json.url);\nconst pages = $input.all();\nconst warnings = [];\n\nconst decode = s => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')\n  .replace(/&quot;/g, '\"').replace(/&#39;|&apos;/g, \"'\").replace(/&#8377;|&rupee;/g, '\\u20b9');\nconst htmlToLines = html => {\n  let h = String(html || '');\n  // pages that render in JS keep their copy inside embedded JSON: collect its long strings too\n  const extra = [];\n  const nd = h.match(/<script[^>]*type=\"application\\/json\"[^>]*>([\\s\\S]*?)<\\/script>/gi) || [];\n  for (const blk of nd) {\n    const body = blk.replace(/<[^>]+>/g, '');\n    (body.match(/\"([^\"\\\\]{25,400})\"/g) || []).forEach(s => extra.push(s.slice(1, -1)));\n  }\n  h = h.replace(/<(script|style|noscript|svg)[\\s\\S]*?<\\/\\1>/gi, ' ')\n       .replace(/<\\/(p|div|li|tr|h[1-6]|section|br|td)>/gi, '\\n').replace(/<br\\s*\\/?>/gi, '\\n')\n       .replace(/<[^>]+>/g, ' ');\n  return decode(h).split('\\n').concat(extra.map(decode))\n    .map(l => l.replace(/\\s+/g, ' ').trim()).filter(l => l.length > 12);\n};\n\n// words that describe the fee users are confused about\nconst stop = new Set(['the','and','for','that','with','this','from','users','user','are','not','but','fee','fees','charge','charges','when','charged']);\nconst kw = (fee.fee_name + ' ' + fee.confusion_summary).toLowerCase().match(/[a-z\\u20b9&]{3,}/g) || [];\nconst keys = [...new Set(kw.filter(w => !stop.has(w)))];\nconst GENERIC = /(\\u20b9|rs\\.?\\s?\\d|\\d\\s?%|per (order|trade|position|transaction)|gst|square[- ]?off|brokerage|charge)/i;\n\nlet facts = '';\npages.forEach((p, i) => {\n  const url = srcs[i];\n  const body = typeof p.json.data === 'string' ? p.json.data : (typeof p.json.body === 'string' ? p.json.body : '');\n  const lines = htmlToLines(body);\n  if (p.json.error || lines.join(' ').length < 300) {\n    warnings.push('Could not read usable text from ' + url + ' (blocked or JavaScript-only). Check the bullets by hand.');\n    return;\n  }\n  const scored = lines.map((l, idx) => {\n    const low = l.toLowerCase();\n    let s = keys.reduce((a, k) => a + (low.includes(k) ? 2 : 0), 0) + (GENERIC.test(l) ? 1 : 0);\n    return { l, idx, s };\n  }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 40).sort((a, b) => a.idx - b.idx);\n  let chunk = '', seen = new Set();\n  for (const x of scored) { if (seen.has(x.l)) continue; seen.add(x.l); if ((chunk + x.l).length > 3500) break; chunk += x.l + '\\n'; }\n  if (!chunk) warnings.push('No lines about \"' + fee.fee_name + '\" were found on ' + url + '.');\n  else facts += '--- OFFICIAL PAGE: ' + url + ' ---\\n' + chunk + '\\n';\n});\nif (!facts) facts = '(no official page text could be read)';\nreturn [{ json: { officialFacts: facts, factWarnings: warnings } }];\n"
+      },
+      "id": "efb10324-d0c2-418e-aac9-217ba54aa564",
+      "name": "Collect Official Facts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2976,
+        128
+      ]
     }
   ],
   "pinData": {},
@@ -560,7 +647,7 @@
       "main": [
         [
           {
-            "node": "Write Fee Clarifier",
+            "node": "Official Sources",
             "type": "main",
             "index": 0
           }
@@ -657,6 +744,39 @@
           {
             "node": "Analyse Feedback Themes",
             "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Official Sources": {
+      "main": [
+        [
+          {
+            "node": "Fetch Official Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Official Pages": {
+      "main": [
+        [
+          {
+            "node": "Collect Official Facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Official Facts": {
+      "main": [
+        [
+          {
+            "node": "Write Fee Clarifier",
+            "type": "main",
             "index": 0
           }
         ]

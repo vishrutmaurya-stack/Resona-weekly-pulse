@@ -1,3 +1,4 @@
+
 const form = $('Resona Input Form').first().json;
 const raw = String(form['Play Store link (optional)'] || '').trim();
 const appId = (raw.match(/[?&]id=([\w.]+)/) || [null, raw])[1];

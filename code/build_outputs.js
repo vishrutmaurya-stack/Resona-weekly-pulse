@@ -7,9 +7,13 @@ const a = f.analysis;
 const pulse = clean($('Write Product Pulse').first().json.text);
 const raw = clean($('Write Fee Clarifier').first().json.text);
 let bullets = raw.split('\n').map(l => l.trim()).filter(l => /^([-*•]|\d+[.)])\s+/.test(l)).map(l => l.replace(/^([-*•]|\d+[.)])\s+/, ''));
-const warnings = [...f.warnings];
+const cf = $('Collect Official Facts').first().json;
+const warnings = [...f.warnings, ...(cf.factWarnings || [])];
 if (bullets.length > 6) { warnings.push('More than 6 bullets; trimmed to 6.'); bullets = bullets.slice(0, 6); }
 if (!bullets.length) warnings.push('No bullets parsed from the Fee Explainer output.');
+{ const sq = s => String(s).replace(/\s+/g, '').toLowerCase(); const facts = sq(cf.officialFacts || '');
+  bullets.forEach(b => (b.match(/₹\s?\d[\d,.]*|\d+(\.\d+)?\s?%/g) || []).forEach(t => {
+    if (!facts.includes(sq(t))) warnings.push('Figure "' + t + '" in a fee bullet was not found in the official page text - verify before approving.'); })); }
 const words = pulse.replace(/[*#]/g, '').trim().split(/\s+/).length;
 if (words > 250) warnings.push('Pulse is ' + words + ' words (limit 250). Edit before use.');
 const links = [form['Official source URL 1'], form['Official source URL 2']].filter(Boolean);

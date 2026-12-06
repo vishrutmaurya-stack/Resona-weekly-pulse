@@ -1,11 +1,11 @@
 # Deliverables checklist
 
-Add your real run outputs to this folder.
-
-- [ ] Working prototype link or demo video (3 minutes or less): form, approval email, Doc entry, Gmail draft
-- [ ] Weekly product pulse (`weekly_pulse.md`)
-- [ ] Notes/Doc snippet showing the appended entry (screenshot or text)
-- [ ] Email draft screenshot or text
-- [ ] Reviews CSV sample from your real data (remove usernames)
-- [ ] Source list of 4-6 URLs (`sources.md`)
-- [ ] README with: how to run, where approval happens, and the fee issue identified from reviews
+- [x] Weekly product pulse: `weekly_pulse.md`
+- [x] Fee explainer (support snippet): `fee_explainer.md`
+- [x] Notes/Doc entry: `doc_entry.md`
+- [x] Email draft text: `email_draft.md`
+- [x] Source list: `sources.md`
+- [x] README: how to run, where approval happens, fee issue identified
+- [ ] Screenshots of the Doc entry and the Gmail draft (add as `doc_entry.png`, `email_draft.png`)
+- [ ] Reviews CSV sample from the real Groww export, usernames removed
+- [ ] Demo video link (3 minutes or less)
