@@ -1,0 +1,672 @@
+{
+  "name": "Resona - Weekly Voice-of-Customer Pulse",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Resona Weekly Pulse",
+        "formDescription": "Upload a reviews CSV or paste a Play Store link (last 12 weeks are pulled automatically), then add two official fee or pricing pages.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Product name",
+              "placeholder": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "reviews_csv",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".csv"
+            },
+            {
+              "fieldLabel": "Play Store link (optional)",
+              "placeholder": "https://play.google.com/store/apps/details?id=..."
+            },
+            {
+              "fieldLabel": "Official source URL 1",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Official source URL 2",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Google Doc URL",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Approver email",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "250be29d-a7b5-4986-aa54-7b3fe384e604",
+      "name": "Resona Input Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        128
+      ],
+      "webhookId": "1a9efc5b-f911-4b85-b855-fb0f34ad1298"
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "={{ Object.keys($binary)[0] }}",
+        "options": {}
+      },
+      "id": "8ab82d14-f483-42a0-b9c9-f4fe33e03b51",
+      "name": "Parse CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst form = $('Resona Input Form').first().json;\nif (!rows.length) throw new Error('CSV is empty');\nconst keys = Object.keys(rows[0]);\nconst lower = k => k.toLowerCase().trim();\n\n// 1. pick columns: exact names first, then fuzzy matches that avoid id/version/user columns\nconst exact = (names) => keys.find(k => names.includes(lower(k)));\nconst fuzzy = (re, bad) => keys.find(k => re.test(lower(k)) && !bad.test(lower(k)));\nconst tCol = exact(['review', 'content', 'review_text', 'reviewtext', 'text', 'body', 'comment'])\n          || fuzzy(/review|content|text|body|comment/, /id$|version|user|name|date|time|count|url|reply|reply/);\nconst dCol = exact(['date', 'at', 'timestamp', 'review_date', 'reviewdate', 'created', 'posted'])\n          || fuzzy(/date|time|posted/, /version|reply/);\nconst rCol = exact(['rating', 'score', 'stars', 'star_rating']) || fuzzy(/rating|score|stars/, /count|reply/);\nif (!tCol) throw new Error('No review-text column found. Columns: ' + keys.join(', '));\n\n// 2. parse rows (numbers are epoch seconds/ms; blank ratings stay null)\nconst toDate = v => {\n  if (v === '' || v == null) return null;\n  if (typeof v === 'number' || /^\\d{9,13}$/.test(String(v))) { const n = Number(v); return new Date(n < 1e12 ? n * 1000 : n); }\n  return new Date(v);\n};\nlet reviews = rows.map(r => ({\n  text: String(r[tCol] || '').replace(/\\s+/g, ' ').trim(),\n  date: dCol ? toDate(r[dCol]) : null,\n  rating: rCol && String(r[rCol]).trim() !== '' && Number.isFinite(Number(r[rCol])) ? Number(r[rCol]) : null,\n})).filter(r => r.text.length > 15);\n\n// 3. keep the last 12 weeks when there are enough dated rows, newest first\nconst cutoff = Date.now() - 12 * 7 * 86400000;\nconst valid = d => d && !isNaN(d);\nconst recent = reviews.filter(r => valid(r.date) && r.date.getTime() >= cutoff);\nlet windowNote = 'All rows used (no usable date column or fewer than 50 recent rows)';\nif (recent.length >= 50) { reviews = recent; windowNote = 'Reviews from the last 12 weeks'; }\nreviews.sort((a, b) => (valid(b.date) ? b.date.getTime() : 0) - (valid(a.date) ? a.date.getTime() : 0));\nreviews = reviews.map((r, i) => ({ id: i + 1, text: r.text.slice(0, 1000), rating: r.rating }));\n\n// 4. general sample (newest 120) + fee-related reviews picked from ALL rows, so none are lost to the cap\nconst FEE_RE = /\\b(fees?|charges?|charged|deduct\\w*|exit load|brokerage|commission|spread|markup|penalt\\w*|gst|taxe?s?|amc|hidden|(exchange|conversion|interest) rates?|conversion|cost\\w*)\\b/i;\nconst sample = reviews.slice(0, 750);\nconst feeSample = reviews.filter(r => FEE_RE.test(r.text)).slice(0, 100);\nconst fmt = r => `[${r.id}] (${r.rating ?? 'n/a'} stars) ${r.text}`;\nconst reviewsText = sample.map(fmt).join('\\n');\nconst feeReviewsText = feeSample.map(fmt).join('\\n') || '(no fee-related reviews found)';\n\n// reviews used later to verify quotes = everything the models were shown\nconst shown = new Map(); [...sample, ...feeSample].forEach(r => shown.set(r.id, r));\nconst shownReviews = [...shown.values()];\nconst rated = shownReviews.filter(r => Number.isFinite(r.rating));\nconst avg = rated.length ? (rated.reduce((a, r) => a + r.rating, 0) / rated.length).toFixed(2) : null;\n\nreturn [{ json: { product: form['Product name'], reviewCount: shownReviews.length, totalRows: rows.length, avgRating: avg, windowNote,\n  reviews: shownReviews, reviewsText, feeReviewsText,\n  url1: form['Official source URL 1'] || '', url2: form['Official source URL 2'] || '' } }];\n"
+      },
+      "id": "19714049-74d3-4ad2-968c-44a4c17179dc",
+      "name": "Prep Feedback Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Product: {{ $json.product }}\n\nREVIEWS:\n{{ $json.reviewsText }}\n\nFEE-RELATED REVIEWS (for the fee issue):\n{{ $json.feeReviewsText }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "/no_think\nRole: senior product analyst for a consumer app.\nRead the numbered app-store reviews supplied and rely on nothing else.\n1. Group them into no more than five themes and name the three largest as top_themes.\n2. Choose three genuine user quotes. Copy each one exactly, character for character, from a single review (25 words at most) and give that review's number.\n3. Find the single fee, charge or pricing element that users most often misread or are surprised by (for example a platform fee, a conversion spread, a renewal charge or a convenience fee).\nReply with JSON only, no commentary, in exactly this shape: {\"top_themes\":[\"\",\"\",\"\"],\"themes\":[{\"name\":\"\",\"count\":0}],\"quotes\":[{\"review_id\":0,\"quote\":\"\"}],\"fee_issue\":{\"fee_name\":\"\",\"confusion_summary\":\"one or two sentences\",\"mention_count\":0}}"
+            }
+          ]
+        }
+      },
+      "id": "12ad1a17-fd7d-4cd6-88db-4348a1cf8317",
+      "name": "Analyse Feedback Themes",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1776,
+        128
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 20000
+    },
+    {
+      "parameters": {
+        "jsCode": "const clean = t => String(t || '').replace(/<think>[\\s\\S]*?<\\/think>/g, '').trim();\n\nconst prep = $('Prep Feedback Data').first().json;\nconst text = clean($json.text);\nconst s = text.indexOf('{'), e = text.lastIndexOf('}');\nif (s < 0) throw new Error('Review Intelligence returned no JSON: ' + text.slice(0, 200));\nconst a = JSON.parse(text.slice(s, e + 1));\nconst norm = t => String(t).toLowerCase().replace(/\\s+/g, ' ').trim();\nconst all = norm(prep.reviews.map(r => r.text).join(' || '));\nconst warnings = [];\na.quotes = (a.quotes || []).filter(q => {\n  const ok = all.includes(norm(q.quote));\n  if (!ok) warnings.push('Dropped a quote not found verbatim in the CSV: \"' + q.quote + '\"');\n  return ok;\n});\nif (a.quotes.length < 3) warnings.push('Only ' + a.quotes.length + ' verified quotes (need 3).');\nif (!a.fee_issue || !a.fee_issue.fee_name) throw new Error('No fee/charge confusion found in these reviews.');\nreturn [{ json: { analysis: a, warnings, product: prep.product, feeReviewsText: prep.feeReviewsText } }];\n"
+      },
+      "id": "e5bb5bb7-ce72-4868-8561-4637b42ab1a1",
+      "name": "Validate Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Product: {{ $json.product }}\nTOP THEMES: {{ $json.analysis.top_themes.join(' | ') }}\nTHEME DETAIL: {{ JSON.stringify($json.analysis.themes) }}\nVERIFIED QUOTES:\n{{ $json.analysis.quotes.map(q => '- \"' + q.quote + '\"').join('\\n') }}\nFEE CONFUSION: {{ $json.analysis.fee_issue.fee_name }} - {{ $json.analysis.fee_issue.confusion_summary }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "/no_think\nDraft the weekly product pulse for the internal product team: 250 words at most, in markdown. Use exactly these four headed sections and nothing else: **Top themes** (the three leading themes, one line each), **What users say** (the three supplied quotes, word for word), **Key observation** (two or three sentences on what is going wrong or trending, referring to the fee confusion), **Actions** (three numbered, concrete ideas for the product team). Output the markdown only."
+            }
+          ]
+        }
+      },
+      "id": "f32f320d-37a1-4996-9754-c6e209245cae",
+      "name": "Write Product Pulse",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        2304,
+        128
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 20000
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3.8-27b",
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.2
+        }
+      },
+      "id": "d520d992-1b5d-4dcb-86c1-75d7b51420bc",
+      "name": "LLM - Pulse",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Fee: {{ $('Validate Analysis').first().json.analysis.fee_issue.fee_name }}\nWhat users are confused about: {{ $('Validate Analysis').first().json.analysis.fee_issue.confusion_summary }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "/no_think\nYou prepare a reusable customer-support explanation of one fee or charge, in a neutral, facts-only voice. Write no more than six bullets, each beginning with \"- \". Use what users were confused about plus general, non-numerical definitions. Never state a specific rate, percentage, amount, deadline or condition; where a figure would normally appear, write \"See the official page for the current figure.\" Leave out links and dates, which are added later. Output the bullets only."
+            }
+          ]
+        }
+      },
+      "id": "d4a06c19-6f1d-4c3a-a81c-8157c7ab1627",
+      "name": "Write Fee Clarifier",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        2688,
+        128
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 20000
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3.8-27b",
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.2
+        }
+      },
+      "id": "7f8f6dcd-2872-4473-ab4b-2dd05468df63",
+      "name": "LLM - Fee Clarifier",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2784,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const clean = t => String(t || '').replace(/<think>[\\s\\S]*?<\\/think>/g, '').trim();\n\nconst f = $('Validate Analysis').first().json;\nconst prep = $('Prep Feedback Data').first().json;\nconst form = $('Resona Input Form').first().json;\nconst a = f.analysis;\nconst pulse = clean($('Write Product Pulse').first().json.text);\nconst raw = clean($('Write Fee Clarifier').first().json.text);\nlet bullets = raw.split('\\n').map(l => l.trim()).filter(l => /^([-*\u2022]|\\d+[.)])\\s+/.test(l)).map(l => l.replace(/^([-*\u2022]|\\d+[.)])\\s+/, ''));\nconst warnings = [...f.warnings];\nif (bullets.length > 6) { warnings.push('More than 6 bullets; trimmed to 6.'); bullets = bullets.slice(0, 6); }\nif (!bullets.length) warnings.push('No bullets parsed from the Fee Explainer output.');\nconst words = pulse.replace(/[*#]/g, '').trim().split(/\\s+/).length;\nif (words > 250) warnings.push('Pulse is ' + words + ' words (limit 250). Edit before use.');\nconst links = [form['Official source URL 1'], form['Official source URL 2']].filter(Boolean);\nconst date = new Date().toISOString().slice(0, 10);\nconst entry = { date, top_themes: a.top_themes, weekly_pulse: pulse,\n  identified_fee_issue: a.fee_issue.fee_name + ' - ' + a.fee_issue.confusion_summary,\n  explanation_bullets: bullets, source_links: links };\nconst explainer = bullets.map(x => '- ' + x).join('\\n') + '\\n\\nSources:\\n' + links.map(l => '- ' + l).join('\\n') + '\\n\\nLast checked: ' + date;\nconst emailSubject = 'Weekly Product Pulse + Customer Clarification - ' + date;\nconst emailBody = 'WEEKLY PRODUCT PULSE\\n\\n' + pulse + '\\n\\n---\\nSUPPORT SNIPPET: ' + a.fee_issue.fee_name + '\\n\\n' + explainer;\nconst docText = '\\n\\n===== ' + date + ' =====\\n' + JSON.stringify(entry, null, 2) + '\\n';\nconst approvalMessage = 'Please check the bullets against the two official links before approving.\\n'\n  + (warnings.length ? '\\nWARNINGS:\\n- ' + warnings.join('\\n- ') + '\\n' : '') + '\\nSubject: ' + emailSubject + '\\n\\n' + emailBody\n  + '\\n\\nOn approval: the entry is appended to the Google Doc and an email DRAFT is created. Nothing is sent.';\n// ---------- HTML email: colour-coded cards, inline styles only ----------\nconst escH = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst inl = t => escH(t).replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>');\nconst STY = {\n  themes:      { c: '#2563eb', bg: '#eff6ff' },\n  quotes:      { c: '#7c3aed', bg: '#f5f3ff' },\n  observation: { c: '#d97706', bg: '#fffbeb' },\n  actions:     { c: '#059669', bg: '#ecfdf5' },\n  other:       { c: '#475569', bg: '#f8fafc' },\n};\nconst kindOf = h => /theme/i.test(h) ? 'themes' : /say|quote|voice/i.test(h) ? 'quotes'\n  : /observ|insight|trend/i.test(h) ? 'observation' : /action|next/i.test(h) ? 'actions' : 'other';\nconst strip = l => l.replace(/^([-*\u2022]|\\d+[.)])\\s+/, '');\nconst secs = []; let cur = { h: '', lines: [] };\nfor (const raw of pulse.split('\\n')) {\n  const l = raw.trim();\n  const m = l.match(/^\\*\\*(.+?)\\*\\*:?$/) || l.match(/^#{1,4}\\s+(.+)$/);\n  if (m) { if (cur.h || cur.lines.length) secs.push(cur); cur = { h: m[1].replace(/\\*+/g, '').trim(), lines: [] }; }\n  else if (l) cur.lines.push(l);\n}\nif (cur.h || cur.lines.length) secs.push(cur);\n\nconst card = (c, bg, title, inner) => `<tr><td style=\"padding:0 0 14px 0;\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:${bg};border-left:4px solid ${c};border-radius:6px;\"><tr><td style=\"padding:14px 18px;\"><div style=\"font-size:11px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;color:${c};margin-bottom:8px;\">${escH(title)}</div>${inner}</td></tr></table></td></tr>`;\nconst body = (kind, lines) => {\n  if (kind === 'themes') return lines.map(l => `<div style=\"margin:6px 0;color:#1e293b;\"><span style=\"display:inline-block;width:8px;height:8px;border-radius:4px;background:#2563eb;margin-right:10px;\"></span>${inl(strip(l))}</div>`).join('');\n  if (kind === 'quotes') return lines.map(l => `<div style=\"margin:8px 0;padding-left:12px;border-left:2px solid #c4b5fd;color:#334155;font-style:italic;\">&ldquo;${inl(strip(l).replace(/^[\"\u201c]|[\"\u201d]$/g, ''))}&rdquo;</div>`).join('');\n  if (kind === 'actions') return '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">' + lines.map((l, i) => `<tr><td valign=\"top\" style=\"width:32px;padding:5px 0;\"><div style=\"width:22px;height:22px;line-height:22px;border-radius:11px;background:#059669;color:#ffffff;text-align:center;font-size:12px;font-weight:bold;\">${i + 1}</div></td><td style=\"padding:5px 0;color:#1e293b;\">${inl(strip(l))}</td></tr>`).join('') + '</table>';\n  return lines.map(l => `<p style=\"margin:6px 0;color:#1e293b;\">${inl(strip(l))}</p>`).join('');\n};\nconst pulseCards = secs.map(s => { const k = kindOf(s.h); return card(STY[k].c, STY[k].bg, s.h || 'Weekly pulse', body(k, s.lines)); }).join('');\n\nconst feeInner = '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">'\n  + bullets.map(b => `<tr><td valign=\"top\" style=\"width:22px;padding:4px 0;color:#e11d48;font-weight:bold;\">&#10003;</td><td style=\"padding:4px 0;color:#1e293b;\">${escH(b)}</td></tr>`).join('') + '</table>'\n  + '<div style=\"margin-top:12px;font-size:12px;font-weight:bold;color:#64748b;text-transform:uppercase;letter-spacing:.06em;\">Official sources</div>'\n  + links.map(u => `<div style=\"margin:4px 0;\"><a href=\"${escH(u)}\" style=\"color:#1d4ed8;word-break:break-all;\">${escH(u)}</a></div>`).join('')\n  + `<div style=\"margin-top:10px;font-size:12px;color:#64748b;\">Last checked: ${escH(date)}</div>`;\nconst feeCard = card('#e11d48', '#fff1f2', 'Support snippet \u00b7 ' + a.fee_issue.fee_name, feeInner);\n\nconst emailHtml = `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f1f5f9;\"><tr><td align=\"center\" style=\"padding:24px 12px;\">\n<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;\">\n<tr><td style=\"background:#0f172a;border-radius:10px 10px 0 0;padding:22px 26px;\">\n<div style=\"font-size:11px;font-weight:bold;letter-spacing:.1em;text-transform:uppercase;color:#93c5fd;\">Voice of Customer &middot; Weekly Pulse</div>\n<div style=\"font-size:22px;font-weight:bold;color:#ffffff;margin-top:4px;\">${escH(f.product || 'Product')}</div>\n<div style=\"font-size:12px;color:#94a3b8;margin-top:4px;\">${escH(date)} &nbsp;&middot;&nbsp; Fee in focus: <span style=\"color:#fda4af;font-weight:bold;\">${escH(a.fee_issue.fee_name)}</span></div>\n<div style=\"font-size:12px;color:#94a3b8;margin-top:6px;\">${prep.reviewCount} reviews analysed &nbsp;&middot;&nbsp; avg rating ${prep.avgRating ?? 'n/a'} &nbsp;&middot;&nbsp; ${escH(prep.windowNote)}</div>\n</td></tr>\n<tr><td style=\"background:#ffffff;border-radius:0 0 10px 10px;padding:22px 26px 10px 26px;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n${pulseCards}\n${feeCard}\n</table>\n<div style=\"text-align:center;font-size:11px;color:#94a3b8;padding:6px 0 14px;\">Draft created by the weekly pulse workflow &middot; review before sending</div>\n</td></tr></table></td></tr></table>`;\nconst approvalHtml = (warnings.length ? '<div style=\"background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:12px 16px;margin:0 0 14px;font-family:Arial,sans-serif;font-size:13px;color:#78350f;\"><strong>Check before approving:</strong><br>' + warnings.map(escH).join('<br>') + '<br>Compare the support bullets with your two official links.</div>' : '<div style=\"font-family:Arial,sans-serif;font-size:13px;color:#475569;margin:0 0 14px;\">Compare the support bullets with your two official links before approving.</div>') + emailHtml;\nreturn [{ json: { entry, emailSubject, emailBody, emailHtml, approvalHtml, docText, approvalMessage, warnings, approver: form['Approver email'] } }];\n"
+      },
+      "id": "f1b8b597-74e1-413b-9623-966b9e7ca566",
+      "name": "Build Outputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2944,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $json.approver }}",
+        "subject": "=Approval needed: {{ $json.emailSubject }}",
+        "message": "={{ $json.approvalHtml }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "adf651a2-8e55-466c-9692-0c5139de6725",
+      "name": "Human Approval",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3184,
+        128
+      ],
+      "webhookId": "c37cf68b-ea9f-470c-af1c-4cc46d1324a7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ad691040-c8d3-4ec0-96d2-202186a93582",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "399da44a-e494-4a4a-83d4-928bfe6e0e21",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3424,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $('Resona Input Form').first().json['Google Doc URL'] }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $('Build Outputs').first().json.docText }}"
+            }
+          ]
+        }
+      },
+      "id": "b5b9bbfc-e025-4f39-abb7-5083c04dde36",
+      "name": "Log to Pulse Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3664,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Build Outputs').first().json.emailSubject }}",
+        "emailType": "html",
+        "message": "={{ $('Build Outputs').first().json.emailHtml }}",
+        "options": {}
+      },
+      "id": "925ff8fd-a623-4e3d-8ce3-3e644a254b64",
+      "name": "Create Email Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3904,
+        16
+      ],
+      "webhookId": "9de86354-a18d-4fae-8e91-2a5809700ef6"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "37750dfc-7aaa-4c48-aa2b-16dafc1b0536",
+              "name": "status",
+              "value": "Not approved. Nothing was logged and no draft was created.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eb252c22-1cf2-4c09-8b81-770a693aa229",
+      "name": "Stopped - Not Approved",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3664,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $input.first();\nconst hasLink = String(j.json['Play Store link (optional)'] || '').trim() !== '';\nconst hasFile = j.binary && Object.keys(j.binary).length > 0;\nif (!hasLink && !hasFile) throw new Error('Add a reviews CSV or a Play Store link before submitting.');\nreturn $input.all();"
+      },
+      "id": "8a4ede00-e969-408a-a3fe-fe85e90165dd",
+      "name": "Check Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a443aea7-01da-4545-9ba8-723f9387fcbd",
+              "leftValue": "={{ String($json['Play Store link (optional)'] || '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a143429c-a8b9-427c-8c43-d769bc330daf",
+      "name": "Source Switch",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst form = $('Resona Input Form').first().json;\nconst raw = String(form['Play Store link (optional)'] || '').trim();\nconst appId = (raw.match(/[?&]id=([\\w.]+)/) || [null, raw])[1];\nif (!/^\\w+(\\.\\w+)+$/.test(appId)) throw new Error('Could not find an app ID in: ' + raw + ' (expected a link containing id=com.example.app)');\nconst country = (form['Country code (optional)'] || 'in').trim().toLowerCase();\nconst weeks = Number(form['Weeks of reviews']) || 12;\nconst cutoff = Date.now() - weeks * 7 * 86400000;\nconst MAX = 2000, PAGE = 200;\nconst url = 'https://play.google.com/_/PlayStoreUi/data/batchexecute?rpcids=UsvDTd&source-path=%2Fstore%2Fapps%2Fdetails&f.sid=-697906427155521722&bl=boq_playuiserver_20190903.08_p0&hl=en&gl=' + country + '&authuser&soc-app=121&soc-platform=1&soc-device=1&_reqid=1065213';\nconst out = [];\nlet token = null, done = false;\nwhile (!done && out.length < MAX) {\n  const inner = JSON.stringify([null, null, [2, 2, [PAGE, null, token], null, []], [appId, 7]]);\n  const freq = JSON.stringify([[['UsvDTd', inner, null, 'generic']]]);\n  const body = await this.helpers.httpRequest({\n    method: 'POST', url,\n    headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', 'user-agent': 'Mozilla/5.0' },\n    body: 'f.req=' + encodeURIComponent(freq) + '&', json: false,\n  });\n  let data;\n  try { data = JSON.parse(JSON.parse(String(body).substring(5))[0][2]); }\n  catch (e) { throw new Error('Could not parse the Play Store response. Google may have changed the endpoint; use the Colab script from the README instead. ' + String(body).slice(0, 150)); }\n  const page = (data && data[0]) || [];\n  if (!page.length) break;\n  for (const r of page) {\n    const d = new Date(r[5][0] * 1000);\n    if (d.getTime() < cutoff) { done = true; break; }\n    out.push({ date: d.toISOString().slice(0, 10), rating: r[2], review: r[4] || '' });\n  }\n  token = data[1] && data[1][1];\n  if (!token) break;\n}\nif (!out.length) throw new Error('No reviews returned for ' + appId + ' (country ' + country + ') in the last ' + weeks + ' weeks.');\nreturn out.map(r => ({ json: r }));\n"
+      },
+      "id": "8a705bb7-da45-4679-a798-46a75335e022",
+      "name": "Fetch Play Store Reviews",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "fileName": "reviews.csv"
+        }
+      },
+      "id": "32391ba3-0d65-4e23-824e-7b3252d6f11c",
+      "name": "Reviews to CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d829cccf-c542-4150-8a6d-da0b5777a901",
+      "name": "Merge Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1104,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1888,
+        336
+      ],
+      "id": "2b8fd9d8-7e20-4a31-9353-799036ab9883",
+      "name": "OpenAI Chat Model"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Resona Input Form": {
+      "main": [
+        [
+          {
+            "node": "Check Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Input": {
+      "main": [
+        [
+          {
+            "node": "Source Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source Switch": {
+      "main": [
+        [
+          {
+            "node": "Fetch Play Store Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Play Store Reviews": {
+      "main": [
+        [
+          {
+            "node": "Reviews to CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reviews to CSV": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Sources": {
+      "main": [
+        [
+          {
+            "node": "Parse CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse CSV": {
+      "main": [
+        [
+          {
+            "node": "Prep Feedback Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep Feedback Data": {
+      "main": [
+        [
+          {
+            "node": "Analyse Feedback Themes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse Feedback Themes": {
+      "main": [
+        [
+          {
+            "node": "Validate Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Analysis": {
+      "main": [
+        [
+          {
+            "node": "Write Product Pulse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Product Pulse": {
+      "main": [
+        [
+          {
+            "node": "Write Fee Clarifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Fee Clarifier": {
+      "main": [
+        [
+          {
+            "node": "Build Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Outputs": {
+      "main": [
+        [
+          {
+            "node": "Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Log to Pulse Doc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stopped - Not Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Pulse Doc": {
+      "main": [
+        [
+          {
+            "node": "Create Email Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM - Pulse": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Product Pulse",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM - Fee Clarifier": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Fee Clarifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyse Feedback Themes",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
